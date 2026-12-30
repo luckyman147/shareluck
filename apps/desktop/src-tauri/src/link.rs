@@ -145,16 +145,21 @@ mod windows_pipe {
     use super::*;
     use std::fs::File;
     use std::hash::{Hash, Hasher};
-    use std::os::windows::io::FromRawHandle;
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::os::windows::io::{AsRawHandle, FromRawHandle};
     use std::time::Duration;
-    use windows::core::{w, HSTRING};
-    use windows::Win32::Foundation::{GetLastError, ERROR_PIPE_CONNECTED};
-    use windows::Win32::Storage::FileSystem::{FlushFileBuffers, PIPE_ACCESS_DUPLEX};
+    use windows::core::{w, HSTRING, PWSTR};
+    use windows::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL};
+    use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
+    use windows::Win32::Security::{GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
+    use windows::Win32::Storage::FileSystem::{FlushFileBuffers, FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION};
     use windows::Win32::System::Pipes::{
-        ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
+        ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeServerProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
         PIPE_WAIT,
     };
-    use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject, INFINITE};
+    use windows::Win32::System::Threading::{
+        CreateEventW, GetCurrentProcess, OpenProcess, OpenProcessToken, SetEvent, WaitForSingleObject, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
 
     /// One name per Windows user, and another one for test data.
     fn name() -> String {
@@ -163,11 +168,49 @@ mod windows_pipe {
         format!(r"\\.\pipe\team-day-{:016x}", hash.finish())
     }
 
+    /// The Windows user a program runs as, such as "S-1-5-21-…".
+    fn user_of(process: HANDLE) -> Option<String> {
+        unsafe {
+            let mut token = HANDLE::default();
+            OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+            // Aligned for the structure that Windows writes into it.
+            let mut space = [0u64; 32];
+            let mut used = 0;
+            let read = GetTokenInformation(token, TokenUser, Some(space.as_mut_ptr() as _), size_of_val(&space) as u32, &mut used);
+            let _ = CloseHandle(token);
+            read.ok()?;
+            let mut text = PWSTR::null();
+            ConvertSidToStringSidW((*(space.as_ptr() as *const TOKEN_USER)).User.Sid, &mut text).ok()?;
+            let user = text.to_string().ok();
+            LocalFree(Some(HLOCAL(text.0 as _)));
+            user
+        }
+    }
+
+    fn own_user() -> Option<String> {
+        user_of(unsafe { GetCurrentProcess() })
+    }
+
+    /// Another person on this computer could have taken the name first, to read the tasks or to put
+    /// words into the AI tool. Only a program of the same Windows user is trusted.
+    fn is_ours(pipe: &File) -> bool {
+        unsafe {
+            let mut id = 0;
+            if GetNamedPipeServerProcessId(HANDLE(pipe.as_raw_handle() as _), &mut id).is_err() {
+                return false;
+            }
+            let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id) else { return false };
+            let user = user_of(process);
+            let _ = CloseHandle(process);
+            user.is_some() && user == own_user()
+        }
+    }
+
     pub fn open() -> Option<File> {
         // The app makes the next free place right after each connection, so one short wait is enough.
         for _ in 0..10 {
-            match std::fs::OpenOptions::new().read(true).write(true).open(name()) {
-                Ok(pipe) => return Some(pipe),
+            match std::fs::OpenOptions::new().read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION.0).open(name()) {
+                Ok(pipe) => return is_ours(&pipe).then_some(pipe),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(20)),
                 Err(_) => std::thread::sleep(Duration::from_millis(50)),
             }
@@ -175,39 +218,54 @@ mod windows_pipe {
         None
     }
 
-    /// Answers the helpers while the app runs. Windows lets only this user and administrators send
-    /// something here, and nobody over the network.
+    /// One place for one helper. Only this Windows user may use it, and nobody over the network. With
+    /// `first`, it fails when any program already uses the name.
+    fn place(first: bool) -> Option<File> {
+        let rules = HSTRING::from(format!("D:P(A;;GA;;;{})", own_user()?));
+        let kind = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
+        let how = if first { PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE } else { PIPE_ACCESS_DUPLEX };
+        unsafe {
+            let mut descriptor = PSECURITY_DESCRIPTOR::default();
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(&rules, SDDL_REVISION_1, &mut descriptor, None).ok()?;
+            let only_me = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: descriptor.0, bInheritHandle: false.into() };
+            let place = CreateNamedPipeW(&HSTRING::from(name()), how, kind, PIPE_UNLIMITED_INSTANCES, 65536, 65536, 0, Some(&only_me));
+            LocalFree(Some(HLOCAL(descriptor.0)));
+            // Closes the pipe when it goes out of use.
+            (!place.is_invalid()).then(|| File::from_raw_handle(place.0 as _))
+        }
+    }
+
+    /// Answers the helpers while the app runs.
     pub fn serve(handle: impl Fn(&Value) -> Result<Value, String> + Send + Sync + 'static) {
         let handle = std::sync::Arc::new(handle);
-        std::thread::spawn(move || loop {
-            let kind = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-            let place = unsafe {
-                CreateNamedPipeW(&HSTRING::from(name()), PIPE_ACCESS_DUPLEX, kind, PIPE_UNLIMITED_INSTANCES, 65536, 65536, 0, None)
-            };
-            if place.is_invalid() {
-                std::thread::sleep(Duration::from_secs(5));
-                continue;
-            }
-            // Closes the pipe when it goes out of use.
-            let mut pipe = unsafe { File::from_raw_handle(place.0 as _) };
-            let came = unsafe { ConnectNamedPipe(place, None).is_ok() || GetLastError() == ERROR_PIPE_CONNECTED };
-            if !came {
-                continue;
-            }
-            let handle = handle.clone();
-            std::thread::spawn(move || {
-                let mut line = String::new();
-                if BufReader::new((&pipe).take(MAX_MESSAGE)).read_line(&mut line).is_err() {
-                    return;
-                }
-                let reply = match serde_json::from_str(&line).map_err(|_| "Not understood".to_owned()).and_then(|r| handle(&r)) {
-                    Ok(found) => json!({ "found": found }),
-                    Err(problem) => json!({ "problem": problem }),
+        std::thread::spawn(move || {
+            // The next place exists before the last one closes, so the name stays ours.
+            let mut next = None;
+            loop {
+                let Some(mut pipe) = next.take().or_else(|| place(true)) else {
+                    std::thread::sleep(Duration::from_secs(5));
+                    continue;
                 };
-                let _ = writeln!(pipe, "{reply}");
-                // Waits until the helper has read the answer.
-                let _ = unsafe { FlushFileBuffers(windows::Win32::Foundation::HANDLE(std::os::windows::io::AsRawHandle::as_raw_handle(&pipe) as _)) };
-            });
+                let came = unsafe { ConnectNamedPipe(HANDLE(pipe.as_raw_handle() as _), None).is_ok() || GetLastError() == ERROR_PIPE_CONNECTED };
+                next = place(false);
+                if !came {
+                    continue;
+                }
+                let handle = handle.clone();
+                std::thread::spawn(move || {
+                    let mut line = String::new();
+                    if BufReader::new((&pipe).take(MAX_MESSAGE)).read_line(&mut line).is_err() {
+                        return;
+                    }
+                    let reply = match serde_json::from_str(&line).map_err(|_| "Not understood".to_owned()).and_then(|r| handle(&r)) {
+                        Ok(found) => json!({ "found": found }),
+                        Err(problem) => json!({ "problem": problem }),
+                    };
+                    let _ = writeln!(pipe, "{reply}");
+                    // Waits until the helper has read the answer.
+                    let _ = unsafe { FlushFileBuffers(HANDLE(pipe.as_raw_handle() as _)) };
+                });
+            }
         });
     }
 
@@ -235,6 +293,11 @@ mod windows_pipe {
     fn requests_reach_the_app_and_come_back() {
         std::env::set_var(crate::TEST_DATA, format!("pipe-test-{}", std::process::id()));
         assert_eq!(ask_app(&json!({})).unwrap_err(), NOT_RUNNING);
+        // A name that is taken already is noticed.
+        let taken = place(true).unwrap();
+        assert!(place(true).is_none());
+        assert!(own_user().unwrap().starts_with("S-1-"));
+        drop(taken);
         serve(|r| if r["n"] == 13 { Err("no".into()) } else { Ok(json!({ "back": r["n"], "long": "é".repeat(50_000) })) });
         let all: Vec<_> = (0..20).map(|n| std::thread::spawn(move || (n, ask_app(&json!({ "n": n }))))).collect();
         for one in all {

@@ -207,6 +207,14 @@ fn opencode_chat(log: &str) -> Option<String> {
     Some(id)
 }
 
+/// Our own agent for OpenCode. The rules of an agent come after the person's own, so an "allow bash" in
+/// their settings cannot give tools to a question that contains task titles written by others.
+const AGENT: &str = "team-day";
+
+fn without_tools() -> String {
+    json!({ "agent": { AGENT: { "mode": "primary", "permission": { "*": "deny" } } } }).to_string()
+}
+
 pub fn ask(tool: &str, folder: &Path, now: &str, day_end: &str, tasks: &[Task]) -> Result<Vec<NewSuggestion>, &'static str> {
     let program = find(tool).ok_or("ai_missing")?;
     std::fs::create_dir_all(folder).map_err(|_| "ai_failed")?;
@@ -217,8 +225,8 @@ pub fn ask(tool: &str, folder: &Path, now: &str, day_end: &str, tasks: &[Task]) 
         command.args(["-p", "--tools", "", "--strict-mcp-config", "--safe-mode", "--no-session-persistence", "--output-format", "text"]);
         run(command, &question, PATIENCE)?
     } else {
-        command.args(["--pure", "--print-logs", "--log-level", "INFO", "run", "--format", "json", "--title", "Team Day"]);
-        command.env("OPENCODE_CONFIG_CONTENT", r#"{"permission":{"*":"deny"}}"#);
+        command.args(["--pure", "--print-logs", "--log-level", "INFO", "run", "--agent", AGENT, "--format", "json", "--title", "Team Day"]);
+        command.env("OPENCODE_CONFIG_CONTENT", without_tools());
         let log = Log::default();
         let events = run_logged(command, &question, PATIENCE, &log);
         // OpenCode keeps every chat. Ours holds the person's tasks and is of no use to them there.
@@ -364,5 +372,27 @@ mod tests {
         let start = Instant::now();
         assert_eq!(run(slow, "", Duration::from_millis(300)), Err("ai_slow"));
         assert!(start.elapsed().as_secs() < 10);
+    }
+
+    /// Needs OpenCode. Asks no AI: OpenCode only says which tools the agent has.
+    #[test]
+    #[ignore]
+    fn opencode_has_no_tools_even_when_the_person_allows_them() {
+        let folder = std::env::temp_dir().join(format!("team-day-tools-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("opencode")).unwrap();
+        std::fs::write(folder.join("opencode/opencode.json"), r#"{"permission":{"*":"ask","bash":"allow","edit":{"*":"allow"}}}"#).unwrap();
+        let tools = |agent: &str| {
+            let mut c = command(&find(OPENCODE).expect("OpenCode is installed"));
+            c.args(["--pure", "debug", "agent", agent]).current_dir(&folder).env("OPENCODE_CONFIG_CONTENT", without_tools());
+            for name in ["CONFIG", "DATA", "STATE", "CACHE"] {
+                c.env(format!("XDG_{name}_HOME"), &folder);
+            }
+            let said = run(c, "", Duration::from_secs(60)).unwrap();
+            let agent: Value = serde_json::from_str(&said[said.find('{').unwrap()..=said.rfind('}').unwrap()]).unwrap();
+            agent["tools"].as_object().unwrap().values().filter(|on| **on == Value::Bool(true)).count()
+        };
+        assert!(tools("build") > 0, "the person's own agents keep their tools");
+        assert_eq!(tools(AGENT), 0);
+        let _ = std::fs::remove_dir_all(folder);
     }
 }
