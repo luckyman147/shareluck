@@ -18,6 +18,10 @@ Run them in this folder. They need Node.js 22, Rust 1.95 and the Visual Studio C
 
 Set `TEAM_DAY_DATA` to a folder to run the app with separate data. It then also leaves the Windows startup list alone.
 
+### Ubuntu
+
+`npm run tauri build -- --bundles deb` on Ubuntu 24.04 or newer, with `libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf`. `bash tests/ubuntu.sh out` starts the installed app on a GNOME desktop without a screen, uses it, and puts pictures into `out`. The automatic build does both; its result holds the `.deb` and the pictures.
+
 ## Where things are
 
 - `src-tauri/src/db.rs`: tasks, repeats, carry-over, settings

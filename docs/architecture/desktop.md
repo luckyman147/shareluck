@@ -30,7 +30,9 @@ One layer hides the differences between systems. It has four jobs: active app, i
 | Active app | Looks at the front window every 2 seconds, during a workday only. One look takes about 1 ms | The extension reports it over D-Bus |
 | Idle | Time since last input. Someone in a call is there: a program has a microphone open (Core Audio sessions), or a meeting app is in front | GNOME's idle monitor |
 | Lock, sleep | The lock state of the session. Sleep is a gap of more than 60 seconds between two looks | System login service |
-| Pinning | App bar | Chosen in stage P5 |
+| Pinning | App bar, or floating | Floating only: a window on the right edge that stays on top. It runs through XWayland, because GNOME on Wayland does not let an app choose its place. Off, only the round button takes clicks (GTK input shape) |
+
+The rows about activity are not built for Ubuntu yet. There, `basic` in the app state hides recording, keeping space and the AI connection.
 
 **Round on/off button.** Turning the sidebar off shrinks its window to a small transparent area around the button and gives the reserved space back to the system. It is the same window, so nothing reloads, and the core keeps tracking. The area is larger than the button, to leave room for its animation, but clicks outside the circle must reach the window underneath. During a drag, the core moves the window along the edge.
 
