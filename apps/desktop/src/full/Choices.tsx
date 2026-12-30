@@ -18,7 +18,7 @@ export function Choices({ app: { state, t }, run }: Props) {
   };
   return (
     <>
-      <fieldset>
+      {!state.basic && (<fieldset>
         <legend>{t.sidebar}</legend>
         {(["float", "space"] as const).map((x) => (
           <label key={x} className="explained">
@@ -38,7 +38,7 @@ export function Choices({ app: { state, t }, run }: Props) {
             </span>
           </label>
         )}
-      </fieldset>
+      </fieldset>)}
       <fieldset>
         <legend>{t.timer}</legend>
         <label className="explained">
@@ -62,7 +62,7 @@ export function Choices({ app: { state, t }, run }: Props) {
           />
         </label>
       </fieldset>
-      <fieldset disabled={connecting !== null}>
+      {!state.basic && (<fieldset disabled={connecting !== null}>
         <legend>{t.ai}</legend>
         {(["none", "claude", "opencode"] as const).map((x) => (
           <label key={x} className="explained">
@@ -76,7 +76,7 @@ export function Choices({ app: { state, t }, run }: Props) {
           </label>
         ))}
         <p className="soft">{t.aiNote}</p>
-      </fieldset>
+      </fieldset>)}
     </>
   );
 }

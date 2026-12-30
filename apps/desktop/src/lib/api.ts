@@ -69,6 +69,8 @@ export interface AppState {
   slide: boolean;
   /** Browsers count as distracting during a focus session. */
   focus_browsers: boolean;
+  /** True on Ubuntu for now: no recording, no keeping space and no AI connection. */
+  basic?: boolean;
   /** Minutes without mouse or keyboard until the person counts as away. */
   idle_minutes: number;
 }

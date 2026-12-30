@@ -28,7 +28,7 @@ export function Settings({ app }: { app: App }) {
           </label>
         ))}
       </fieldset>
-      <WorkdaySettings app={app} run={run} />
+      {!state.basic && <WorkdaySettings app={app} run={run} />}
       <Choices app={app} run={run} />
       <label>
         <input type="checkbox" checked={state.autostart} onChange={(e) => void run(api.autostart(e.target.checked))} />

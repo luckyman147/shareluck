@@ -6,6 +6,8 @@ mod db;
 #[cfg(windows)]
 mod dock;
 mod link;
+#[cfg(target_os = "linux")]
+mod linux;
 
 use activity::{DayState, Look};
 use db::{Db, NewTask, Suggestion, Task, TaskEdit};
@@ -86,6 +88,8 @@ struct AppState {
     focus_browsers: bool,
     /// Minutes without mouse or keyboard after which the person counts as away.
     idle_minutes: i64,
+    /// Not on Windows: no recording, no keeping space and no AI connection yet.
+    basic: bool,
 }
 
 fn read_ai(db: &Db) -> db::Result<String> {
@@ -129,6 +133,7 @@ fn app_state(app: AppHandle, store: State<Store>) -> Result<AppState, String> {
             slide: slides(db)?,
             focus_browsers: db.setting("focus_browsers")?.as_deref() == Some("1"),
             idle_minutes: db.setting("idle_minutes")?.and_then(|v| v.parse().ok()).unwrap_or(activity::IDLE_MINUTES),
+            basic: cfg!(not(windows)),
         })
     })
 }
@@ -518,6 +523,8 @@ async fn pin_timer(app: AppHandle, on: bool) -> Result<(), String> {
 fn dock_on(app: AppHandle, store: State<Store>, on: bool) -> Result<(), String> {
     #[cfg(windows)]
     dock::set_on(handle(&sidebar(&app)?)?, on);
+    #[cfg(target_os = "linux")]
+    linux::set_on(&sidebar(&app)?, on);
     store.with(|db| db.set_setting("sidebar_on", if on { "1" } else { "0" }))
 }
 
@@ -525,6 +532,8 @@ fn dock_on(app: AppHandle, store: State<Store>, on: bool) -> Result<(), String> 
 fn knob_busy(app: AppHandle) -> Result<(), String> {
     #[cfg(windows)]
     dock::knob_busy(handle(&sidebar(&app)?)?);
+    #[cfg(target_os = "linux")]
+    linux::knob_busy(&sidebar(&app)?);
     Ok(())
 }
 
@@ -535,6 +544,8 @@ fn knob_rest(app: AppHandle, store: State<Store>, knob: f64) -> Result<(), Strin
     }
     #[cfg(windows)]
     dock::knob_rest(handle(&sidebar(&app)?)?, knob);
+    #[cfg(target_os = "linux")]
+    linux::knob_rest(&sidebar(&app)?, knob);
     store.with(|db| db.set_setting("knob", &knob.clamp(0.0, 1.0).to_string()))
 }
 
@@ -645,6 +656,10 @@ fn watch(app: AppHandle) {
             }
             if at - kept >= 20 || !(0..10).contains(&(at - last)) {
                 kept = at;
+                #[cfg(target_os = "linux")]
+                if let Ok(window) = sidebar(&app) {
+                    let _ = app.run_on_main_thread(move || linux::place(&window));
+                }
                 if store.with(|db| db.beat(at)) == Ok(true) {
                     let _ = app.emit(TASKS_CHANGED, ());
                 }
@@ -708,6 +723,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     };
     let (on, knob) = read_dock(&db).map_err(|e| e.to_string())?;
+    // The active app cannot be read there yet, so nothing is recorded and nothing asks for it.
+    #[cfg(not(windows))]
+    db.set_setting("tracking", "no").map_err(|e| e.to_string())?;
     let space = keeps_space(&db).map_err(|e| e.to_string())?;
     let slide = slides(&db).map_err(|e| e.to_string())?;
     let timer = db.setting("timer").ok().flatten().as_deref() == Some("1");
@@ -747,8 +765,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         dock::start(handle(&window)?, on, space, knob);
     }
     #[cfg(not(windows))]
-    let _ = (on, space, knob, slide);
+    let _ = (space, slide);
+    #[cfg(target_os = "linux")]
+    linux::start(&window, on, knob);
     window.show()?;
+    // Some window managers forget the place of a window that was not shown yet.
+    #[cfg(target_os = "linux")]
+    linux::place(&window);
     #[cfg(windows)]
     dock::hide_from_alt_tab(handle(&window)?);
     watch(app.handle().clone());
@@ -798,6 +821,8 @@ pub fn run() {
     if asked(QUIT) {
         link::stop_helpers();
     }
+    #[cfg(target_os = "linux")]
+    linux::before_start();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             let app = app.clone();

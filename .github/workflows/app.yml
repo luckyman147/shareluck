@@ -1,0 +1,52 @@
+name: App
+on:
+  push:
+    paths: ["apps/desktop/**", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["apps/desktop/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: apps/desktop
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --lib --locked --manifest-path src-tauri/Cargo.toml
+  ubuntu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - name: Tools for building, and a GNOME desktop for trying it
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf
+          sudo apt-get install -y --no-install-recommends gnome-shell xwayland dbus-x11 x11-utils wmctrl sqlite3 adwaita-icon-theme fonts-cantarell libglib2.0-bin
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --lib --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles deb
+      - name: Install it and use it on a GNOME desktop
+        run: |
+          mkdir -p out && cp src-tauri/target/release/bundle/deb/*.deb out/
+          dpkg-deb -I out/*.deb
+          sudo apt-get install -y ./out/*.deb
+          bash tests/ubuntu.sh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ubuntu, path: apps/desktop/out }
