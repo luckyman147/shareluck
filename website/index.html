@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Team Day: a calm sidebar for your day</title>
+    <meta name="description" content="A free desktop app for Windows and Ubuntu. It shows one task at a time and draws your day as a ribbon of colours. Everything stays on your computer." />
+    <meta name="theme-color" content="#EDF1EE" />
+    <meta property="og:title" content="Team Day: a calm sidebar for your day" />
+    <meta property="og:description" content="One task at a time, and your day as a ribbon of colours. For Windows and Ubuntu." />
+    <meta property="og:image" content="https://luckyman147.github.io/shareluck/preview.png" />
+    <meta property="og:url" content="https://luckyman147.github.io/shareluck/" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header>
+      <a class="name" href="#top"><img src="/icon.svg" alt="" width="30" height="30" />Team Day</a>
+      <nav>
+        <a href="#download" data-t="navDownload">Download</a>
+        <button type="button" id="language" lang="fr">Français</button>
+      </nav>
+    </header>
+
+    <div id="stage">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <button type="button" id="knob" hidden></button>
+      <p id="tip" role="status" hidden></p>
+    </div>
+
+    <main id="top">
+      <section class="hero">
+        <div>
+          <h1 data-t="title">A calm sidebar for your whole day</h1>
+          <p class="lead" data-t="lead">Team Day stays at the right edge of your screen. It shows one task at a time, and draws your day as a ribbon of colours.</p>
+          <p class="actions">
+            <a class="button" data-os="windows" data-t="getWindows">Download for Windows</a>
+            <a class="button" data-os="ubuntu" data-t="getUbuntu">Download for Ubuntu</a>
+          </p>
+          <p class="quiet" id="hint" data-t="hint">Try it: the round button hides the sidebar.</p>
+          <img class="still" data-picture="sidebar" alt="" width="320" height="834" />
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2 data-t="colourTitle">Every hour gets its colour</h2>
+          <p data-t="colourText">Press “Start workday” and the ribbon fills while you work. In the evening you see where the day went, without filling in a timesheet.</p>
+          <dl id="totals"></dl>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2 data-t="awayTitle">It notices when you leave</h2>
+          <p data-t="awayText">After 5 minutes without mouse or keyboard, the timer stops by itself. When you come back, it asks one question. In a call it keeps counting, because people in calls often don’t type.</p>
+          <img class="still" data-picture="away" alt="" width="272" height="126" />
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2 data-t="timerTitle">One thing now</h2>
+          <p data-t="timerText">Choose up to three main tasks in the morning. The one you work on is large, the rest is quiet. The timer is optional, and it can stay on top of your other windows.</p>
+          <p data-t="focusText">In a focus session, a distracting app gets one silent line that asks if you want to go back. No sound, no red badge.</p>
+          <img class="still" data-picture="timer" alt="" width="264" height="132" />
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2 data-t="privateTitle">Your day stays on your computer</h2>
+          <div class="pair">
+            <div>
+              <h3 data-t="noted">What it notes</h3>
+              <ul>
+                <li data-t="noted1">The name of the app you use</li>
+                <li data-t="noted2">From when to when</li>
+                <li data-t="noted3">If you were active or away</li>
+              </ul>
+            </div>
+            <div>
+              <h3 data-t="never">What it never reads</h3>
+              <ul>
+                <li data-t="never1">What you type</li>
+                <li data-t="never2">Your screen, in pictures or video</li>
+                <li data-t="never3">Window titles and websites</li>
+              </ul>
+            </div>
+          </div>
+          <p data-t="privateText">There is no account and no server. It asks before it notes anything, only notes during your workday, and deletes everything older than 90 days. If you connect Claude Code or OpenCode for suggestions, that tool can read your task titles.</p>
+        </div>
+      </section>
+
+      <section id="download">
+        <div>
+          <h2 data-t="downloadTitle">Put it on your computer</h2>
+          <div class="systems">
+            <article data-system="windows">
+              <h3>Windows</h3>
+              <p><a class="button" data-os="windows" data-t="getWindows">Download for Windows</a></p>
+              <p class="quiet" data-t="windowsNeeds">Windows 10 or 11, 64-bit. The file has 440 MB, because it brings everything it needs.</p>
+              <ol>
+                <li data-t="windows1">Open the file you downloaded.</li>
+                <li data-t="windows2">Windows may say it does not know the app, because the file is not signed yet. Choose “More info”, then “Run anyway”.</li>
+                <li data-t="windows3">The sidebar appears at the right edge.</li>
+              </ol>
+            </article>
+            <article data-system="ubuntu">
+              <h3 data-t="ubuntuName">Ubuntu, first version</h3>
+              <p><a class="button" data-os="ubuntu" data-t="getUbuntu">Download for Ubuntu</a></p>
+              <p class="quiet" data-t="ubuntuNeeds">Ubuntu 24.04 or newer, 64-bit.</p>
+              <ol>
+                <li>
+                  <span data-t="ubuntu1">In the folder with the file, open a terminal and run:</span>
+                  <span class="command"><code id="command">sudo apt install ./Team-Day-ubuntu.deb</code><button type="button" id="copy" data-t="copy">Copy</button></span>
+                </li>
+                <li data-t="ubuntu2">Start “Team Day” from your apps.</li>
+              </ol>
+              <p class="quiet" data-t="ubuntuLimits">On Ubuntu you get the sidebar, tasks, main tasks, timer and schedule. The colours of the day, the away check, focus sessions and AI suggestions only work on Windows for now.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p><a href="https://github.com/luckyman147/shareluck" data-t="source">Source code on GitHub</a><a href="https://github.com/luckyman147/shareluck/releases" data-t="versions">All versions</a></p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
