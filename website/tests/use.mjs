@@ -12,6 +12,7 @@ const server = createServer((request, response) => {
   response.setHeader("content-type", types[extname(file)] ?? "text/plain");
   response.end(existsSync(file) ? readFileSync(file) : "");
 }).listen(0);
+const { windows, ubuntu } = Object.fromEntries([...readFileSync("src/downloads.ts", "utf8").matchAll(/(windows|ubuntu): (true|false)/g)].map((m) => [m[1], m[2] === "true"]));
 const site = `http://localhost:${server.address().port}/shareluck/`;
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-gpu"] });
 let failed = 0;
@@ -77,8 +78,10 @@ const tests = {
   },
   async "languages, links and copying"() {
     const page = await open();
-    const links = await page.locator("a[data-os]").evaluateAll((all) => [...new Set(all.map((a) => a.href))]);
-    is("two files", links.map((l) => l.replace(/.*download\//, "")), ["v0.4.1/Team-Day-0.4.1-windows.exe", "v0.4.1/Team-Day-0.4.1-ubuntu.deb"]);
+    const links = await page.locator("a[data-os][href]").evaluateAll((all) => [...new Set(all.map((a) => a.href))]);
+    const files = [windows && "v0.4.1/Team-Day-0.4.1-windows.exe", ubuntu && "v0.4.1/Team-Day-0.4.1-ubuntu.deb"].filter(Boolean);
+    is("only files that exist are linked", links.map((l) => l.replace(/.*download\//, "")), files);
+    is("the others say so", await page.locator("a[aria-disabled]").evaluateAll((all) => [...new Set(all.map((a) => a.textContent))]), [!windows && "Windows: coming soon", !ubuntu && "Ubuntu: coming soon"].filter(Boolean));
     await page.locator("#copy").click();
     is("the command is copied", await page.evaluate(() => navigator.clipboard.readText()), "sudo apt install ./Team-Day-0.4.1-ubuntu.deb");
     await page.locator("#language").click();
@@ -90,7 +93,7 @@ const tests = {
   },
   async "on Ubuntu"() {
     const page = await open({ userAgent: "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0" });
-    is("Ubuntu comes first", [await page.locator(".actions a").first().textContent(), await page.locator(".systems h3").first().textContent()], ["Download for Ubuntu", "Ubuntu, first version"]);
+    is("Ubuntu comes first", [await page.locator(".actions a").first().textContent(), await page.locator(".systems h3").first().textContent()], [ubuntu ? "Download for Ubuntu" : "Ubuntu: coming soon", "Ubuntu, first version"]);
   },
   async "without 3D"() {
     const page = await open({}, "", () => {

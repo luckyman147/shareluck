@@ -38,6 +38,8 @@ export const french: Record<string, string> = {
   copied: "Copié",
   source: "Code source sur GitHub",
   versions: "Toutes les versions",
+  soonWindows: "Windows : bientôt disponible",
+  soonUbuntu: "Ubuntu : bientôt disponible",
   hide: "Cacher la barre",
   show: "Montrer la barre",
   to: "à",
@@ -52,6 +54,8 @@ export const french: Record<string, string> = {
 export const english: Record<string, string> = {
   pageTitle: "Team Day: a calm sidebar for your day",
   copied: "Copied",
+  soonWindows: "Windows: coming soon",
+  soonUbuntu: "Ubuntu: coming soon",
   hide: "Hide the sidebar",
   show: "Show the sidebar",
   to: "to",

@@ -1,6 +1,6 @@
 # Team Day website
 
-https://luckyman147.github.io/shareluck/
+https://team-day.netlify.app/ and https://luckyman147.github.io/shareluck/
 
 One page with one 3D scene. The coloured strip of the sidebar is a day: it leaves the screen, lies flat, and closes into the ring of the round button.
 
@@ -16,4 +16,4 @@ npm run build && npm test
 - `src/french.ts`: the French texts. The English ones are in `index.html`.
 - `public/app/`: pictures of the real app with sample tasks.
 
-For a new version of the app, change `VERSION` in `src/main.ts` and the two file names in `tests/use.mjs`, after the files are in the release. Every push to `main` puts the site online.
+For a new version of the app, change `src/downloads.ts` after the files are in the release, and the file names in `tests/use.mjs`. Every push to `main` updates GitHub Pages. Netlify gets the folder `dist`, built with `SITE_BASE=/`.

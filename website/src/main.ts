@@ -4,17 +4,23 @@ import "@fontsource/radio-canada/latin-600.css";
 import "@fontsource-variable/radio-canada-big/index.css";
 import "./style.css";
 import { clock, COLOURS, DAY, type Kind } from "./day";
+import { FILES, READY, VERSION } from "./downloads";
 import { english, french } from "./french";
 import type { View } from "./scene";
 
-const VERSION = "0.4.1";
-const FILES = { windows: `Team-Day-${VERSION}-windows.exe`, ubuntu: `Team-Day-${VERSION}-ubuntu.deb` };
 const base = import.meta.env.BASE_URL;
 const one = <T extends HTMLElement>(query: string) => document.querySelector<T>(query)!;
 const all = <T extends HTMLElement>(query: string) => [...document.querySelectorAll<T>(query)];
 
 for (const link of all<HTMLAnchorElement>("a[data-os]")) {
-  link.href = `https://github.com/luckyman147/shareluck/releases/download/v${VERSION}/${FILES[link.dataset.os as keyof typeof FILES]}`;
+  const system = link.dataset.os as keyof typeof FILES;
+  if (READY[system]) {
+    link.href = `https://github.com/luckyman147/shareluck/releases/download/v${VERSION}/${FILES[system]}`;
+  } else {
+    link.dataset.t = system === "windows" ? "soonWindows" : "soonUbuntu";
+    link.textContent = english[link.dataset.t];
+    link.setAttribute("aria-disabled", "true");
+  }
 }
 const command = `sudo apt install ./${FILES.ubuntu}`;
 one("#command").textContent = command;

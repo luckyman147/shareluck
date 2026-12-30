@@ -1,0 +1,9 @@
+[build]
+base = "website"
+command = "npm ci && npm run build"
+publish = "website/dist"
+
+[build.environment]
+NODE_VERSION = "22"
+SITE_BASE = "/"
+VITE_SITE = "https://team-day.netlify.app/"

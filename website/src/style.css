@@ -185,8 +185,13 @@ html[data-system="ubuntu"] .button[data-os="ubuntu"] {
   color: var(--paper);
   background: var(--ink);
 }
-.button:hover {
+.button[href]:hover {
   text-decoration: underline;
+}
+html[data-system] .button[aria-disabled] {
+  color: var(--soft);
+  background: none;
+  border: 1.5px dashed var(--soft);
 }
 
 dl {
