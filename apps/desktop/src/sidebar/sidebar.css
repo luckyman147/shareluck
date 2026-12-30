@@ -1,0 +1,104 @@
+/* The window is transparent: only the sidebar and the round button are painted. */
+html, body.sidebar { height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body.sidebar input, body.sidebar textarea { user-select: text; }
+
+.screen { position: relative; width: 320px; height: 100vh; overflow: hidden; }
+/* The line keeps the sidebar apart from the window under it. */
+.side { box-shadow: inset 1px 0 var(--line); display: flex; width: 320px; height: 100%; background: var(--paper); transition: transform 0.2s ease-out, visibility 0s; }
+.side.off { transform: translateX(320px); visibility: hidden; transition: transform 0.2s ease-in, visibility 0s 0.2s; }
+
+.ribbon { display: block; height: 100%; min-height: 0; position: relative; flex: none; width: 48px; color: var(--soft); font-size: 11px; line-height: 14px; }
+.ribbon .strip { position: absolute; left: 34px; top: 0; bottom: 0; width: 12px; background: var(--empty); }
+.ribbon .strip i { position: absolute; left: 0; width: 100%; }
+.ribbon:focus-visible { outline-offset: -3px; }
+.ribbon .hour { position: absolute; left: 0; width: 28px; margin-top: -7px; text-align: right; }
+.ribbon .mark { position: absolute; left: 34px; width: 12px; height: 9px; margin-top: -4px; border: solid var(--paper); border-width: 3px 0; background: var(--soft); }
+.ribbon .now { position: absolute; left: 0; width: 48px; height: 2px; margin-top: -1px; background: var(--ink); }
+.ribbon .now span { position: absolute; left: 0; top: 4px; width: 31px; text-align: right; font-weight: 600; color: var(--ink); }
+
+.ribbon .now.late span { top: auto; bottom: 4px; }
+
+/* When everything does not fit, it can be scrolled to, and the bottom rows stay in view. There is no
+   scroll bar here: the round button sits on that edge. */
+main { flex: 1; min-width: 0; height: 100%; padding: 16px 40px 0 16px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; scroll-padding-bottom: 112px; }
+main > * { flex: none; }
+h1 { font-size: 22px; line-height: 28px; font-weight: 600; }
+header .soft { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.start, .back { margin-top: 24px; }
+.start h2 { font-size: 15px; line-height: 20px; font-weight: 600; }
+/* The start button stays near, however long the list is. */
+.start ul { max-height: 45vh; margin: 0 -10px 0 -4px; padding: 0 10px 0 4px; overflow-y: auto; }
+.start label { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; cursor: pointer; }
+.start label input { margin-top: 1px; }
+.start .buttons, .current .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 0 16px; }
+.start p + button { margin-top: 8px; }
+/* Three answers in one row: the same outlined squares as the lengths of a timer. */
+.back .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.back button { padding: 0 10px; min-height: 36px; border: 1.5px solid var(--soft); border-radius: 3px; }
+.current { margin-top: 28px; }
+.current h2 { margin-top: 4px; font-size: 22px; line-height: 28px; font-weight: 500; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.current .left + .used { margin-top: 6px; }
+.used { height: 4px; background: var(--empty); }
+.used span { display: block; height: 100%; background: var(--ink); }
+.focus { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px; }
+.current > .actions { padding-left: 0; margin-top: 0; }
+.empty { margin-top: 28px; }
+
+.tasks h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; }
+.tasks section + section { margin-top: 12px; }
+.tasks > button { display: block; }
+/* A line shows where a dragged task would land. */
+.tasks li.over { box-shadow: 0 -2px var(--ink); }
+.tasks section.over { box-shadow: 0 2px var(--ink); }
+/* Only the list scrolls. The small margin keeps the focus outline visible. */
+.tasks { flex: 0 1 auto; min-height: 132px; margin: 24px -10px 0 -4px; padding: 0 10px 0 4px; overflow-y: auto; }
+.row { display: flex; align-items: flex-start; }
+.row .name { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 4px 0; }
+/* Two lines, and the whole title once the task is chosen. */
+.row .name[aria-expanded="false"] .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.row .when { padding: 13px 0 0 8px; display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 0 14px; padding-left: 28px; margin-top: -8px; }
+.actions button { min-height: 36px; }
+.done-line { padding: 8px 0; }
+
+.below { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; }
+.quick { margin-top: 8px; }
+.quick ::placeholder { color: var(--soft); opacity: 1; }
+.fresh { min-height: 44px; padding: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+/* On its own line, so the round button never covers the choices. */
+.fresh .ask { width: 100%; }
+.current .left { margin-top: 4px; }
+
+/* The tasks matter more: suggestions scroll in their own small space. */
+.ideas { flex: 0 1 auto; min-height: 150px; max-height: 34vh; margin: 16px -10px 0 -4px; padding: 0 10px 0 4px; overflow-y: auto; }
+.ideas li { padding-top: 8px; }
+.ideas button { min-height: 36px; margin-right: 20px; }
+
+.notice:empty { min-height: 0; }
+.notice:not(:empty) { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+footer div { display: flex; justify-content: space-between; gap: 12px; }
+footer { position: sticky; bottom: 0; margin-top: auto; border-top: 1px solid var(--line); padding: 4px 0 8px; background: var(--paper); }
+
+.knob { position: absolute; right: 0; width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; touch-action: none; transition: top 0.38s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.knob:focus-visible { outline-offset: 0; border-radius: 22px; }
+.knob svg { display: block; overflow: visible; transform-origin: 100% 50%; transition: transform 0.28s cubic-bezier(0.3, 1.7, 0.5, 1), filter 0.2s; }
+.knob:hover svg { transform: scale(1.08); }
+.knob .charge { stroke-dasharray: 100 104; stroke-dashoffset: 102; transition: stroke-dashoffset 0.12s; }
+.knob .turn { transform-origin: 20px 20px; transition: transform 0.24s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.14s; }
+.knob .updown { opacity: 0; transition: opacity 0.14s; }
+.knob.off .turn { transform: rotate(180deg); }
+.knob.press svg { transform: scale(0.93); }
+.knob.press .charge { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s linear; }
+.knob.held { cursor: grabbing; transition: none; }
+.knob.held svg { filter: drop-shadow(0 5px 7px var(--lift)); }
+.knob.held .charge { stroke-dashoffset: 0; }
+.knob.held .turn { opacity: 0; }
+.knob.held .updown { opacity: 1; }
+
+.rail { position: absolute; right: 19px; top: 24px; bottom: 24px; width: 2px; background: var(--soft); opacity: 0; transition: opacity 0.18s; pointer-events: none; }
+.rail.show { opacity: 0.45; }
+.rail span { position: absolute; left: -5px; top: 50%; width: 12px; height: 2px; margin-top: -1px; background: var(--soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .knob, .knob *, .rail, .side, .side.off { transition: none !important; }
+}

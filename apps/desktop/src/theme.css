@@ -1,0 +1,121 @@
+@import "@fontsource/radio-canada/latin-400.css";
+@import "@fontsource/radio-canada/latin-500.css";
+@import "@fontsource/radio-canada/latin-600.css";
+
+:root {
+  color-scheme: light;
+  --paper: #edf1ee;
+  --raised: #f8faf8;
+  --empty: #dde4df;
+  --line: #c5cfc9;
+  --ink: #1d2b2a;
+  --soft: #55635f;
+  --urgent: #b23a26;
+  --coding: #2f5d57;
+  --design: #c99a35;
+  --browsing: #93afbf;
+  --meetings: #4a5a8c;
+  --communication: #a8674f;
+  --documents: #7a7f4b;
+  --other: #8a9490;
+  --lift: rgba(18, 23, 22, 0.34);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #18201e;
+  --raised: #202a27;
+  --empty: #2c3734;
+  --line: #3a4743;
+  --ink: #e2e9e5;
+  --soft: #9fafa8;
+  --urgent: #f0917b;
+  --coding: #63a596;
+  --design: #dcb45c;
+  --browsing: #88a9bd;
+  --meetings: #8c9bd6;
+  --communication: #d08c72;
+  --documents: #a8ad6d;
+  --other: #7e8a85;
+  --lift: rgba(0, 0, 0, 0.6);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 15px/20px "Radio Canada", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+}
+button.strong { font-weight: 500; }
+button.outlined, button.filled { padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 3px; font-weight: 500; text-align: center; }
+button.filled { background: var(--ink); color: var(--paper); }
+button.link { text-decoration: underline; text-underline-offset: 3px; }
+button.small { font-size: 13px; line-height: 18px; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+input[type="checkbox"], input[type="radio"] {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--soft);
+  border-radius: 3px;
+  cursor: pointer;
+}
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:checked, input[type="radio"]:checked {
+  border-color: var(--coding);
+  background: var(--coding) linear-gradient(var(--paper), var(--paper)) center / 8px 8px no-repeat;
+}
+input[type="radio"]:checked { background: radial-gradient(var(--paper) 0 3.5px, var(--coding) 4px); }
+
+.field { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 18px; color: var(--soft); }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1.5px solid var(--soft);
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--ink);
+  font: 400 15px/20px "Radio Canada", "Segoe UI", sans-serif;
+}
+.field :focus-visible { outline-offset: -2px; }
+.field textarea { resize: vertical; }
+.form { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.form .buttons { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
+
+.lengths:not([role]) { display: inline-flex; }
+.lengths { display: flex; align-items: center; gap: 6px; }
+.lengths button { min-width: 34px; min-height: 32px; border: 1.5px solid var(--soft); border-radius: 3px; text-align: center; }
+
+.soft { color: var(--soft); font-size: 13px; line-height: 18px; }
+.due { color: var(--urgent); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.problem { color: var(--ink); font-size: 13px; line-height: 18px; }
+
+.title { overflow-wrap: anywhere; }
+.done .title { text-decoration: line-through; color: var(--soft); }
+
+/* One clickable square of 44 px around each check box. */
+.check { flex: none; display: flex; align-items: center; justify-content: flex-start; width: 28px; height: 44px; cursor: pointer; }
+
+::-webkit-scrollbar { width: 6px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }

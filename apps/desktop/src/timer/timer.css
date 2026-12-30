@@ -1,0 +1,18 @@
+html, body.timer { height: 100%; overflow: hidden; background: var(--paper); user-select: none; cursor: default; }
+.box { height: 100vh; padding: 0 14px 6px; border: 1px solid var(--soft); background: var(--paper); display: flex; flex-direction: column; cursor: move; }
+/* When the time is up the box turns dark. It says so in words too, and nothing blinks. */
+.box.up { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.box.up .top button, .box.up .what { color: var(--paper); }
+.box.up :focus-visible { outline-color: var(--paper); }
+
+.box button { min-height: 40px; cursor: pointer; }
+.top { display: flex; gap: 16px; }
+.top button { min-height: 36px; color: var(--soft); }
+.top button[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.top .hide { margin-left: auto; }
+.what { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line { flex: 1; display: flex; align-items: center; gap: 14px; }
+.line > span { flex: 1; min-width: 0; }
+.big { font-size: 34px; line-height: 40px; font-weight: 500; }
+.big.words { font-size: 17px; line-height: 22px; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
