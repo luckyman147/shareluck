@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Team Day: a calm sidebar for your day</title>
-    <meta name="description" content="A free desktop app for Windows and Ubuntu. It shows one task at a time and draws your day as a ribbon of colours. Everything stays on your computer." />
+    <meta name="description" content="A free desktop app for Windows. It shows one task at a time and draws your day as a ribbon of colours. Everything stays on your computer." />
     <meta name="theme-color" content="#EDF1EE" />
     <meta property="og:title" content="Team Day: a calm sidebar for your day" />
-    <meta property="og:description" content="One task at a time, and your day as a ribbon of colours. For Windows and Ubuntu." />
+    <meta property="og:description" content="One task at a time, and your day as a ribbon of colours. For Windows." />
     <meta property="og:image" content="%VITE_SITE%preview.png" />
     <meta property="og:url" content="%VITE_SITE%" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -34,7 +34,6 @@
           <p class="lead" data-t="lead">Team Day stays at the right edge of your screen. It shows one task at a time, and draws your day as a ribbon of colours.</p>
           <p class="actions">
             <a class="button" data-os="windows" data-t="getWindows">Download for Windows</a>
-            <a class="button" data-os="ubuntu" data-t="getUbuntu">Download for Ubuntu</a>
           </p>
           <p class="quiet" id="hint" data-t="hint">Try it: the round button hides the sidebar.</p>
           <img class="still" data-picture="sidebar" alt="" width="320" height="834" />
@@ -95,7 +94,7 @@
         <div>
           <h2 data-t="downloadTitle">Put it on your computer</h2>
           <div class="systems">
-            <article data-system="windows">
+            <article>
               <h3>Windows</h3>
               <p class="quiet" data-t="windowsNeeds">Windows 10 or 11, 64-bit. Both versions do the same.</p>
               <div class="version">
@@ -113,19 +112,6 @@
                 <li data-t="windows2">Windows may say it does not know the app, because the file is not signed yet. Choose “More info”, then “Run anyway”.</li>
                 <li data-t="windows3">The sidebar appears at the right edge.</li>
               </ol>
-            </article>
-            <article data-system="ubuntu">
-              <h3 data-t="ubuntuName">Ubuntu, first version</h3>
-              <p><a class="button" data-os="ubuntu" data-t="getUbuntu">Download for Ubuntu</a></p>
-              <p class="quiet" data-t="ubuntuNeeds">Ubuntu 24.04 or newer, 64-bit.</p>
-              <ol>
-                <li>
-                  <span data-t="ubuntu1">In the folder with the file, open a terminal and run:</span>
-                  <span class="command"><code id="command">sudo apt install ./Team-Day-ubuntu.deb</code><button type="button" id="copy" data-t="copy">Copy</button></span>
-                </li>
-                <li data-t="ubuntu2">Start “Team Day” from your apps.</li>
-              </ol>
-              <p class="quiet" data-t="ubuntuLimits">On Ubuntu you get the sidebar, tasks, main tasks, timer and schedule. The colours of the day, the away check, focus sessions and AI suggestions only work on Windows for now.</p>
             </article>
           </div>
         </div>

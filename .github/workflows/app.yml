@@ -26,7 +26,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: cargo test --lib --locked --manifest-path src-tauri/Cargo.toml
+  # The Ubuntu version is on hold. This only runs when it is started by hand.
   ubuntu:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

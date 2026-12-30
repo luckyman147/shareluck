@@ -12,7 +12,7 @@ const server = createServer((request, response) => {
   response.setHeader("content-type", types[extname(file)] ?? "text/plain");
   response.end(existsSync(file) ? readFileSync(file) : "");
 }).listen(0);
-const { windows, full, ubuntu } = Object.fromEntries([...readFileSync("src/downloads.ts", "utf8").matchAll(/(windows|full|ubuntu): (true|false)/g)].map((m) => [m[1], m[2] === "true"]));
+const { windows, full } = Object.fromEntries([...readFileSync("src/downloads.ts", "utf8").matchAll(/(windows|full): (true|false)/g)].map((m) => [m[1], m[2] === "true"]));
 const site = `http://localhost:${server.address().port}/shareluck/`;
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-gpu"] });
 let failed = 0;
@@ -22,7 +22,7 @@ const is = (name, got, wanted) => {
   console.log(`${good ? "ok  " : "FAIL"} ${name}${good ? "" : `: ${JSON.stringify(got)}, not ${JSON.stringify(wanted)}`}`);
 };
 const open = async (options = {}, address = "", before) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 810 }, locale: "en-GB", permissions: ["clipboard-read", "clipboard-write"], ...options });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 810 }, locale: "en-GB", ...options });
   const page = await context.newPage();
   page.problems = [];
   page.on("pageerror", (e) => page.problems.push(e.message));
@@ -76,14 +76,12 @@ const tests = {
     await page.mouse.move(1000, 120);
     is("and is quiet again", await page.locator("#tip").isVisible(), false);
   },
-  async "languages, links and copying"() {
+  async "languages and links"() {
     const page = await open();
     const links = await page.locator("a[data-os][href]").evaluateAll((all) => [...new Set(all.map((a) => a.href))]);
-    const files = [windows && "v0.4.1/Team-Day-0.4.1-windows-small.exe", full && "v0.4.1/Team-Day-0.4.1-windows.exe", ubuntu && "v0.4.1/Team-Day-0.4.1-ubuntu.deb"].filter(Boolean);
+    const files = [windows && "v0.4.1/Team-Day-0.4.1-windows-small.exe", full && "v0.4.1/Team-Day-0.4.1-windows.exe"].filter(Boolean);
     is("only files that exist are linked", links.map((l) => l.replace(/.*download\//, "")), files);
-    is("the others say so", await page.locator("a[aria-disabled]").evaluateAll((all) => [...new Set(all.map((a) => a.textContent))]), [!windows && "Windows: coming soon", !ubuntu && "Ubuntu: coming soon"].filter(Boolean));
-    await page.locator("#copy").click();
-    is("the command is copied", await page.evaluate(() => navigator.clipboard.readText()), "sudo apt install ./Team-Day-0.4.1-ubuntu.deb");
+    is("the others say so", await page.locator("a[aria-disabled]").evaluateAll((all) => [...new Set(all.map((a) => a.textContent))]), [!windows && "Windows: coming soon"].filter(Boolean));
     await page.locator("#language").click();
     is("French", [await page.locator("h1").textContent(), await page.evaluate(() => document.documentElement.lang)], ["Une barre calme pour toute votre journée", "fr"]);
     is("every text is translated", await page.locator("[data-t]").evaluateAll((all) => all.filter((e) => !e.textContent || e.textContent === "undefined").map((e) => e.dataset.t)), []);
@@ -91,9 +89,10 @@ const tests = {
     is("the choice is kept", await page.evaluate(() => document.documentElement.lang), "fr");
     is("no problems", page.problems, []);
   },
-  async "on Ubuntu"() {
+  async "nothing about Ubuntu"() {
     const page = await open({ userAgent: "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0" });
-    is("Ubuntu comes first", [await page.locator(".actions a").first().textContent(), await page.locator(".systems h3").first().textContent()], [ubuntu ? "Download for Ubuntu" : "Ubuntu: coming soon", "Ubuntu, first version"]);
+    is("no word about it", /ubuntu/i.test(await page.content()), false);
+    is("no problems", page.problems, []);
   },
   async "without 3D"() {
     const page = await open({}, "", () => {
@@ -117,7 +116,7 @@ for (const width of [320, 390, 768, 1024, 2560]) {
     const page = await open({ viewport: { width, height: 800 }, locale: "fr-FR" });
     await page.waitForTimeout(800);
     is(`nothing is cut off at ${width}`, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 0), true);
-    is(`no text is wider than its place at ${width}`, await page.locator("h1, h2, h3, h4, p, .button, .command").evaluateAll((all) => all.filter((e) => e.offsetWidth && e.id !== "tip" && e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.slice(0, 30))), []);
+    is(`no text is wider than its place at ${width}`, await page.locator("h1, h2, h3, h4, p, .button").evaluateAll((all) => all.filter((e) => e.offsetWidth && e.id !== "tip" && e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.slice(0, 30))), []);
   };
 }
 await Promise.all(Object.entries(tests).map(([name, run]) => run().catch((e) => (failed++, console.log(`FAIL ${name}: ${e.message.slice(0, 300)}`)))));
