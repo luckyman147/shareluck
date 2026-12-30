@@ -147,18 +147,20 @@ mod windows_pipe {
     use std::hash::{Hash, Hasher};
     use std::os::windows::fs::OpenOptionsExt;
     use std::os::windows::io::{AsRawHandle, FromRawHandle};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use windows::core::{w, HSTRING, PWSTR};
     use windows::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL};
-    use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
-    use windows::Win32::Security::{GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
+    use windows::Win32::Security::Authorization::{
+        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1, SE_KERNEL_OBJECT,
+    };
+    use windows::Win32::Security::{GetTokenInformation, TokenUser, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
     use windows::Win32::Storage::FileSystem::{FlushFileBuffers, FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION};
     use windows::Win32::System::Pipes::{
-        ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeServerProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
+        ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
         PIPE_WAIT,
     };
     use windows::Win32::System::Threading::{
-        CreateEventW, GetCurrentProcess, OpenProcess, OpenProcessToken, SetEvent, WaitForSingleObject, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION,
+        CreateEventW, GetCurrentProcess, OpenProcessToken, SetEvent, WaitForSingleObject, INFINITE,
     };
 
     /// One name per Windows user, and another one for test data.
@@ -168,51 +170,59 @@ mod windows_pipe {
         format!(r"\\.\pipe\team-day-{:016x}", hash.finish())
     }
 
-    /// The Windows user a program runs as, such as "S-1-5-21-…".
-    fn user_of(process: HANDLE) -> Option<String> {
+    /// A Windows user as text, such as "S-1-5-21-…".
+    unsafe fn name_of(user: PSID) -> Option<String> {
+        let mut text = PWSTR::null();
+        ConvertSidToStringSidW(user, &mut text).ok()?;
+        let name = text.to_string().ok();
+        LocalFree(Some(HLOCAL(text.0 as _)));
+        name
+    }
+
+    fn own_user() -> Option<String> {
         unsafe {
             let mut token = HANDLE::default();
-            OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+            OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
             // Aligned for the structure that Windows writes into it.
             let mut space = [0u64; 32];
             let mut used = 0;
             let read = GetTokenInformation(token, TokenUser, Some(space.as_mut_ptr() as _), size_of_val(&space) as u32, &mut used);
             let _ = CloseHandle(token);
             read.ok()?;
-            let mut text = PWSTR::null();
-            ConvertSidToStringSidW((*(space.as_ptr() as *const TOKEN_USER)).User.Sid, &mut text).ok()?;
-            let user = text.to_string().ok();
-            LocalFree(Some(HLOCAL(text.0 as _)));
-            user
+            name_of((*(space.as_ptr() as *const TOKEN_USER)).User.Sid)
         }
     }
 
-    fn own_user() -> Option<String> {
-        user_of(unsafe { GetCurrentProcess() })
+    fn owner_of(pipe: &File) -> Option<String> {
+        unsafe {
+            let (mut owner, mut descriptor) = (PSID::default(), PSECURITY_DESCRIPTOR::default());
+            let pipe = HANDLE(pipe.as_raw_handle() as _);
+            GetSecurityInfo(pipe, SE_KERNEL_OBJECT, OWNER_SECURITY_INFORMATION, Some(&mut owner), None, None, None, Some(&mut descriptor)).ok().ok()?;
+            let name = name_of(owner);
+            LocalFree(Some(HLOCAL(descriptor.0)));
+            name
+        }
     }
 
     /// Another person on this computer could have taken the name first, to read the tasks or to put
-    /// words into the AI tool. Only a program of the same Windows user is trusted.
+    /// words into the AI tool. They cannot make a pipe that belongs to someone else, so its owner tells.
     fn is_ours(pipe: &File) -> bool {
-        unsafe {
-            let mut id = 0;
-            if GetNamedPipeServerProcessId(HANDLE(pipe.as_raw_handle() as _), &mut id).is_err() {
-                return false;
-            }
-            let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id) else { return false };
-            let user = user_of(process);
-            let _ = CloseHandle(process);
-            user.is_some() && user == own_user()
-        }
+        let owner = owner_of(pipe);
+        owner.is_some() && owner == own_user()
     }
 
     pub fn open() -> Option<File> {
         // The app makes the next free place right after each connection, so one short wait is enough.
-        for _ in 0..10 {
+        let busy_until = Instant::now() + Duration::from_secs(5);
+        let mut missing = 0;
+        while missing < 10 && Instant::now() < busy_until {
             match std::fs::OpenOptions::new().read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION.0).open(name()) {
                 Ok(pipe) => return is_ours(&pipe).then_some(pipe),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(20)),
-                Err(_) => std::thread::sleep(Duration::from_millis(50)),
+                Err(e) => {
+                    // Busy means that the app is there and answers someone else.
+                    missing += i32::from(e.kind() == std::io::ErrorKind::NotFound);
+                    std::thread::sleep(Duration::from_millis(20));
+                }
             }
         }
         None
@@ -221,7 +231,8 @@ mod windows_pipe {
     /// One place for one helper. Only this Windows user may use it, and nobody over the network. With
     /// `first`, it fails when any program already uses the name.
     fn place(first: bool) -> Option<File> {
-        let rules = HSTRING::from(format!("D:P(A;;GA;;;{})", own_user()?));
+        let me = own_user()?;
+        let rules = HSTRING::from(format!("O:{me}D:P(A;;GA;;;{me})"));
         let kind = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
         let how = if first { PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE } else { PIPE_ACCESS_DUPLEX };
         unsafe {
@@ -296,7 +307,11 @@ mod windows_pipe {
         // A name that is taken already is noticed.
         let taken = place(true).unwrap();
         assert!(place(true).is_none());
-        assert!(own_user().unwrap().starts_with("S-1-"));
+        assert!(own_user().unwrap().starts_with("S-1-") && is_ours(&taken));
+        // A pipe of Windows itself belongs to another user.
+        let open_system = || std::fs::OpenOptions::new().read(true).write(true).open(r"\\.\pipe\lsass");
+        let system = (0..100).find_map(|_| open_system().map_err(|_| std::thread::sleep(Duration::from_millis(20))).ok()).unwrap();
+        assert!(owner_of(&system).is_some() && !is_ours(&system));
         drop(taken);
         serve(|r| if r["n"] == 13 { Err("no".into()) } else { Ok(json!({ "back": r["n"], "long": "é".repeat(50_000) })) });
         let all: Vec<_> = (0..20).map(|n| std::thread::spawn(move || (n, ask_app(&json!({ "n": n }))))).collect();
