@@ -12,7 +12,7 @@ const server = createServer((request, response) => {
   response.setHeader("content-type", types[extname(file)] ?? "text/plain");
   response.end(existsSync(file) ? readFileSync(file) : "");
 }).listen(0);
-const { windows, ubuntu } = Object.fromEntries([...readFileSync("src/downloads.ts", "utf8").matchAll(/(windows|ubuntu): (true|false)/g)].map((m) => [m[1], m[2] === "true"]));
+const { windows, full, ubuntu } = Object.fromEntries([...readFileSync("src/downloads.ts", "utf8").matchAll(/(windows|full|ubuntu): (true|false)/g)].map((m) => [m[1], m[2] === "true"]));
 const site = `http://localhost:${server.address().port}/shareluck/`;
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-gpu"] });
 let failed = 0;
@@ -79,7 +79,7 @@ const tests = {
   async "languages, links and copying"() {
     const page = await open();
     const links = await page.locator("a[data-os][href]").evaluateAll((all) => [...new Set(all.map((a) => a.href))]);
-    const files = [windows && "v0.4.1/Team-Day-0.4.1-windows.exe", ubuntu && "v0.4.1/Team-Day-0.4.1-ubuntu.deb"].filter(Boolean);
+    const files = [windows && "v0.4.1/Team-Day-0.4.1-windows-small.exe", full && "v0.4.1/Team-Day-0.4.1-windows.exe", ubuntu && "v0.4.1/Team-Day-0.4.1-ubuntu.deb"].filter(Boolean);
     is("only files that exist are linked", links.map((l) => l.replace(/.*download\//, "")), files);
     is("the others say so", await page.locator("a[aria-disabled]").evaluateAll((all) => [...new Set(all.map((a) => a.textContent))]), [!windows && "Windows: coming soon", !ubuntu && "Ubuntu: coming soon"].filter(Boolean));
     await page.locator("#copy").click();
@@ -117,7 +117,7 @@ for (const width of [320, 390, 768, 1024, 2560]) {
     const page = await open({ viewport: { width, height: 800 }, locale: "fr-FR" });
     await page.waitForTimeout(800);
     is(`nothing is cut off at ${width}`, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 0), true);
-    is(`no text is wider than its place at ${width}`, await page.locator("h1, h2, h3, p, .button, .command").evaluateAll((all) => all.filter((e) => e.offsetWidth && e.id !== "tip" && e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.slice(0, 30))), []);
+    is(`no text is wider than its place at ${width}`, await page.locator("h1, h2, h3, h4, p, .button, .command").evaluateAll((all) => all.filter((e) => e.offsetWidth && e.id !== "tip" && e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.slice(0, 30))), []);
   };
 }
 await Promise.all(Object.entries(tests).map(([name, run]) => run().catch((e) => (failed++, console.log(`FAIL ${name}: ${e.message.slice(0, 300)}`)))));

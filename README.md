@@ -2,7 +2,7 @@
 
 A calm sidebar for the tasks of the day. It shows one task large, keeps a timer, and turns your workday into one coloured strip. In English and French.
 
-**Install it:** [the website](https://team-day.netlify.app/) or [all releases](https://github.com/luckyman147/shareluck/releases).
+**Install it:** [the website](https://team-day.netlify.app/) or [all releases](https://github.com/luckyman147/shareluck/releases). For Windows there is a small file (2.5 MB, uses Microsoft Edge WebView2) and a full one (440 MB, for computers without Edge or WebView2).
 
 | | Windows 10 and 11 | Ubuntu (preview) |
 |---|---|---|

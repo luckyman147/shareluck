@@ -17,7 +17,7 @@ for (const link of all<HTMLAnchorElement>("a[data-os]")) {
   if (READY[system]) {
     link.href = `https://github.com/luckyman147/shareluck/releases/download/v${VERSION}/${FILES[system]}`;
   } else {
-    link.dataset.t = system === "windows" ? "soonWindows" : "soonUbuntu";
+    link.dataset.t = system === "ubuntu" ? "soonUbuntu" : "soonWindows";
     link.textContent = english[link.dataset.t];
     link.setAttribute("aria-disabled", "true");
   }

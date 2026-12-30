@@ -97,8 +97,17 @@
           <div class="systems">
             <article data-system="windows">
               <h3>Windows</h3>
-              <p><a class="button" data-os="windows" data-t="getWindows">Download for Windows</a></p>
-              <p class="quiet" data-t="windowsNeeds">Windows 10 or 11, 64-bit. The file has 440 MB, because it brings everything it needs.</p>
+              <p class="quiet" data-t="windowsNeeds">Windows 10 or 11, 64-bit. Both versions do the same.</p>
+              <div class="version">
+                <h4 data-t="small">Small version, 2.5 MB</h4>
+                <p data-t="smallFor">Right for most PCs. It uses Microsoft Edge WebView2, which Windows 11 already has. If it is missing, the setup downloads it.</p>
+                <p><a class="button" data-os="windows" data-t="getSmall">Download the small version</a></p>
+              </div>
+              <div class="version">
+                <h4 data-t="full">Full version, 440 MB</h4>
+                <p data-t="fullFor">For PCs without Microsoft Edge or WebView2, or where they are blocked. It brings everything it needs and installs without internet.</p>
+                <p><a class="button" data-os="full" data-t="getFull">Download the full version</a></p>
+              </div>
               <ol>
                 <li data-t="windows1">Open the file you downloaded.</li>
                 <li data-t="windows2">Windows may say it does not know the app, because the file is not signed yet. Choose “More info”, then “Run anyway”.</li>
