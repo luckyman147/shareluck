@@ -12,6 +12,7 @@ mod linux;
 use activity::{DayState, Look};
 use db::{Db, NewTask, Suggestion, Task, TaskEdit};
 use serde::Serialize;
+#[cfg(windows)]
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Mutex;

@@ -180,14 +180,15 @@ p + dl {
   border: 1.5px solid var(--ink);
   border-radius: 3px;
 }
-.button[data-os="windows"] {
+html[data-system="windows"] .button[data-os="windows"],
+html[data-system="ubuntu"] .button[data-os="ubuntu"] {
   color: var(--paper);
   background: var(--ink);
 }
 .button[href]:hover {
   text-decoration: underline;
 }
-.button[data-os][aria-disabled] {
+html[data-system] .button[aria-disabled] {
   color: var(--soft);
   background: none;
   border: 1.5px dashed var(--soft);
@@ -270,6 +271,27 @@ article > * + * {
 }
 ol {
   padding-left: 1.3rem;
+}
+.command {
+  display: flex;
+  align-items: stretch;
+  margin-top: 0.6rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.9rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  font: 0.94rem/1.5 ui-monospace, "Cascadia Mono", "Ubuntu Mono", monospace;
+}
+.command button {
+  padding: 0 1rem;
+  font-weight: 600;
+  border-left: 1px solid var(--line);
 }
 
 footer {

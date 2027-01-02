@@ -115,6 +115,7 @@ pub fn run_mcp() {
 }
 
 /// One request on one connection: a line there, a line back.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn exchange(mut pipe: impl Read + Write, request: &Value) -> Option<Value> {
     writeln!(pipe, "{request}").ok()?;
     let mut line = String::new();
@@ -133,7 +134,6 @@ fn ask_app(request: &Value) -> Result<Value, String> {
 
 #[cfg(not(windows))]
 fn ask_app(_: &Value) -> Result<Value, String> {
-    let _ = exchange::<std::fs::File>;
     Err(NOT_RUNNING.into())
 }
 

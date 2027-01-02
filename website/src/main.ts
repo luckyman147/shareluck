@@ -17,10 +17,19 @@ for (const link of all<HTMLAnchorElement>("a[data-os]")) {
   if (READY[system]) {
     link.href = `https://github.com/luckyman147/shareluck/releases/download/v${VERSION}/${FILES[system]}`;
   } else {
-    link.dataset.t = "soonWindows";
+    link.dataset.t = system === "ubuntu" ? "soonUbuntu" : "soonWindows";
     link.textContent = english[link.dataset.t];
     link.setAttribute("aria-disabled", "true");
   }
+}
+const command = `sudo apt install ./${FILES.ubuntu}`;
+one("#command").textContent = command;
+// The visitor's own system comes first.
+const linux = /Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+document.documentElement.dataset.system = linux ? "ubuntu" : "windows";
+if (linux) {
+  one(".systems").prepend(one('article[data-system="ubuntu"]'));
+  one(".actions").prepend(one('.actions [data-os="ubuntu"]'));
 }
 
 let view: View | null = null;
@@ -74,6 +83,17 @@ one("#language").addEventListener("click", () => {
     // Then the choice only lasts for this visit.
   }
   speak(lang);
+});
+
+one("#copy").addEventListener("click", async (event) => {
+  const button = event.currentTarget as HTMLElement;
+  try {
+    await navigator.clipboard.writeText(command);
+    button.textContent = words.copied;
+    setTimeout(() => (button.textContent = words === french ? french.copy : written.get(button)!), 2000);
+  } catch {
+    getSelection()?.selectAllChildren(one("#command"));
+  }
 });
 
 /** Which part of the page is being read: 0 is the first, 1.5 is halfway from the second to the third. */
